@@ -1,0 +1,310 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated KSDCPC operator profile, role scope, active branding environment, and session security preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching path owner." },
+        "displayName": { "type": "string", "description": "Officer full display name." },
+        "email": { "type": "string", "description": "Verified Google account email." },
+        "assignedRole": {
+          "type": "string",
+          "enum": [
+            "SUPER_ADMINISTRATOR",
+            "EXECUTIVE_OFFICE",
+            "DIRECTORATE_DIRECTOR",
+            "DEPUTY_DIRECTOR",
+            "DIRECTORATE_SECRETARY",
+            "LGA_ADMINISTRATOR",
+            "WARD_REPORTING_OFFICER",
+            "FINANCE_OFFICER",
+            "AUDITOR",
+            "EXECUTIVE_VIEWER"
+          ]
+        },
+        "directorate": { "type": "string" },
+        "lgaScope": { "type": "string" },
+        "activeEnvironment": { "type": "string", "enum": ["GOVERNMENT", "CAMPAIGN"] },
+        "mfaEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "email", "assignedRole", "directorate", "lgaScope", "activeEnvironment", "mfaEnabled", "createdAt", "updatedAt"]
+    },
+    "ExecutiveReport": {
+      "title": "ExecutiveReport",
+      "description": "Directorate or LGA executive activity, project, and budget performance report with approval workflow and version history.",
+      "type": "object",
+      "properties": {
+        "reportCode": { "type": "string" },
+        "title": { "type": "string" },
+        "periodType": { "type": "string", "enum": ["DAILY", "WEEKLY", "MONTHLY", "QUARTERLY", "ANNUAL", "PROJECT", "BUDGET"] },
+        "reportingPeriod": { "type": "string" },
+        "directorate": { "type": "string" },
+        "lgaName": { "type": "string" },
+        "wardName": { "type": "string" },
+        "environment": { "type": "string", "enum": ["GOVERNMENT", "CAMPAIGN"] },
+        "summary": { "type": "string" },
+        "achievements": { "type": "string" },
+        "challenges": { "type": "string" },
+        "recommendations": { "type": "string" },
+        "targetScore": { "type": "integer" },
+        "achievedScore": { "type": "integer" },
+        "budgetAllocatedNgn": { "type": "number" },
+        "budgetUtilisedNgn": { "type": "number" },
+        "riskLevel": { "type": "string", "enum": ["LOW", "MODERATE", "HIGH", "CRITICAL"] },
+        "status": { "type": "string", "enum": ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "APPROVED", "RETURNED"] },
+        "version": { "type": "integer" },
+        "submittedBy": { "type": "string" },
+        "approvedBy": { "type": "string" },
+        "attachmentUri": { "type": "string" },
+        "dataClassification": { "type": "string", "enum": ["DEMO", "OFFICIAL_VERIFIED"] },
+        "confidentiality": { "type": "string", "enum": ["INTERNAL", "RESTRICTED", "EXECUTIVE_CONFIDENTIAL"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "reportCode", "title", "periodType", "reportingPeriod", "directorate", "lgaName",
+        "wardName", "environment", "summary", "achievements", "challenges", "recommendations",
+        "targetScore", "achievedScore", "budgetAllocatedNgn", "budgetUtilisedNgn", "riskLevel",
+        "status", "version", "submittedBy", "dataClassification", "confidentiality", "createdAt", "updatedAt"
+      ]
+    },
+    "PersonnelRecord": {
+      "title": "PersonnelRecord",
+      "description": "Statewide organisational hierarchy directory record across governance and separated election administration structures.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string" },
+        "designation": {
+          "type": "string",
+          "enum": [
+            "DIRECTOR",
+            "DEPUTY_DIRECTOR",
+            "SECRETARY",
+            "ASSISTANT_SECRETARY",
+            "COMMITTEE_CHAIR",
+            "MEMBER",
+            "REPORTING_OFFICER",
+            "LGA_ADMIN"
+          ]
+        },
+        "portfolio": { "type": "string" },
+        "organisationalUnit": { "type": "string" },
+        "electionCategory": {
+          "type": "string",
+          "enum": ["GOVERNANCE", "PRESIDENTIAL", "GOVERNORSHIP", "SENATORIAL", "FEDERAL_REP", "STATE_ASSEMBLY"]
+        },
+        "directorate": { "type": "string" },
+        "committee": { "type": "string" },
+        "lgaName": { "type": "string" },
+        "wardName": { "type": "string" },
+        "environment": { "type": "string", "enum": ["GOVERNMENT", "CAMPAIGN"] },
+        "sourceRecord": { "type": "string" },
+        "verificationStatus": { "type": "string", "enum": ["DEMO_SYNTHETIC", "VERIFIED_OFFICIAL", "PENDING_RECONCILIATION"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "fullName", "designation", "portfolio", "organisationalUnit", "electionCategory",
+        "directorate", "committee", "lgaName", "wardName", "environment", "sourceRecord",
+        "verificationStatus", "createdAt", "updatedAt"
+      ]
+    },
+    "SituationIncident": {
+      "title": "SituationIncident",
+      "description": "Neutral election operations incident record protecting complainant identities and personal PII.",
+      "type": "object",
+      "properties": {
+        "referenceCode": { "type": "string" },
+        "lgaName": { "type": "string" },
+        "wardName": { "type": "string" },
+        "pollingUnitCode": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": ["READINESS", "ACCESSIBILITY", "MATERIAL_DELIVERY", "DISRUPTION", "PUBLIC_SAFETY", "INFRASTRUCTURE", "VERIFICATION"]
+        },
+        "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "description": { "type": "string" },
+        "reportingOfficer": { "type": "string" },
+        "evidenceUri": { "type": "string" },
+        "verificationStatus": { "type": "string", "enum": ["UNVERIFIED", "VERIFIED", "DISMISSED"] },
+        "resolutionStatus": { "type": "string", "enum": ["OPEN", "ESCALATED", "IN_PROGRESS", "RESOLVED"] },
+        "resolutionAction": { "type": "string" },
+        "environment": { "type": "string", "enum": ["GOVERNMENT", "CAMPAIGN"] },
+        "dataClassification": { "type": "string", "enum": ["DEMO", "OFFICIAL_VERIFIED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "referenceCode", "lgaName", "wardName", "pollingUnitCode", "category", "severity",
+        "description", "reportingOfficer", "verificationStatus", "resolutionStatus",
+        "resolutionAction", "environment", "dataClassification", "createdAt", "updatedAt"
+      ]
+    },
+    "FinanceRecord": {
+      "title": "FinanceRecord",
+      "description": "Approved directorate budgets, allocations, expenditure records, and audit-controlled payment vouchers.",
+      "type": "object",
+      "properties": {
+        "referenceCode": { "type": "string" },
+        "directorate": { "type": "string" },
+        "fiscalYear": { "type": "string" },
+        "category": { "type": "string", "enum": ["ALLOCATION", "EXPENDITURE", "PAYMENT_VOUCHER"] },
+        "description": { "type": "string" },
+        "approvedBudgetNgn": { "type": "number" },
+        "amountNgn": { "type": "number" },
+        "approvalStatus": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "AUDITED"] },
+        "approvedBy": { "type": "string" },
+        "voucherRef": { "type": "string" },
+        "environment": { "type": "string", "enum": ["GOVERNMENT", "CAMPAIGN"] },
+        "dataClassification": { "type": "string", "enum": ["DEMO", "OFFICIAL_VERIFIED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "referenceCode", "directorate", "fiscalYear", "category", "description",
+        "approvedBudgetNgn", "amountNgn", "approvalStatus", "approvedBy", "voucherRef",
+        "environment", "dataClassification", "createdAt", "updatedAt"
+      ]
+    },
+    "LogisticsAsset": {
+      "title": "LogisticsAsset",
+      "description": "Statewide operational vehicles, equipment, facilities, and materials distribution tracking.",
+      "type": "object",
+      "properties": {
+        "assetCode": { "type": "string" },
+        "assetName": { "type": "string" },
+        "assetType": { "type": "string", "enum": ["VEHICLE", "EQUIPMENT", "FACILITY", "MATERIAL"] },
+        "lgaName": { "type": "string" },
+        "assignedUnit": { "type": "string" },
+        "assignedOfficer": { "type": "string" },
+        "quantity": { "type": "integer" },
+        "allocationStatus": { "type": "string", "enum": ["AVAILABLE", "ALLOCATED", "IN_TRANSIT", "DELIVERED", "MAINTENANCE"] },
+        "maintenanceNotes": { "type": "string" },
+        "environment": { "type": "string", "enum": ["GOVERNMENT", "CAMPAIGN"] },
+        "dataClassification": { "type": "string", "enum": ["DEMO", "OFFICIAL_VERIFIED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "assetCode", "assetName", "assetType", "lgaName", "assignedUnit", "assignedOfficer",
+        "quantity", "allocationStatus", "maintenanceNotes", "environment",
+        "dataClassification", "createdAt", "updatedAt"
+      ]
+    },
+    "OfficialDocument": {
+      "title": "OfficialDocument",
+      "description": "Internal notices, official memos, executive circulars, meeting schedules, and minutes.",
+      "type": "object",
+      "properties": {
+        "documentCode": { "type": "string" },
+        "title": { "type": "string" },
+        "docType": { "type": "string", "enum": ["NOTICE", "MEMO", "CORRESPONDENCE", "MEETING_SCHEDULE", "MEETING_MINUTES", "CIRCULAR"] },
+        "directorate": { "type": "string" },
+        "authorName": { "type": "string" },
+        "summary": { "type": "string" },
+        "approvalStatus": { "type": "string", "enum": ["DRAFT", "PENDING_APPROVAL", "APPROVED", "ARCHIVED"] },
+        "meetingDate": { "type": "string" },
+        "attachmentUri": { "type": "string" },
+        "confidentiality": { "type": "string", "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL"] },
+        "environment": { "type": "string", "enum": ["GOVERNMENT", "CAMPAIGN"] },
+        "dataClassification": { "type": "string", "enum": ["DEMO", "OFFICIAL_VERIFIED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "documentCode", "title", "docType", "directorate", "authorName", "summary",
+        "approvalStatus", "meetingDate", "confidentiality", "environment",
+        "dataClassification", "createdAt", "updatedAt"
+      ]
+    },
+    "PollingUnitRecord": {
+      "title": "PollingUnitRecord",
+      "description": "Officially imported aggregate INEC polling-unit registry entry without individual voter data.",
+      "type": "object",
+      "properties": {
+        "puCode": { "type": "string" },
+        "puName": { "type": "string" },
+        "lgaName": { "type": "string" },
+        "wardName": { "type": "string" },
+        "senatorialDistrict": { "type": "string" },
+        "federalConstituency": { "type": "string" },
+        "stateConstituency": { "type": "string" },
+        "locationDesc": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "registeredVotersAggregate": { "type": "integer" },
+        "sourceDocument": { "type": "string" },
+        "verificationDate": { "type": "string" },
+        "verificationStatus": { "type": "string", "enum": ["OFFICIAL_VERIFIED", "PENDING_VERIFICATION", "DEMO_TEMPLATE"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "puCode", "puName", "lgaName", "wardName", "senatorialDistrict", "federalConstituency",
+        "stateConstituency", "locationDesc", "latitude", "longitude", "registeredVotersAggregate",
+        "sourceDocument", "verificationDate", "verificationStatus", "createdAt", "updatedAt"
+      ]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Immutable append-only administrative, financial, and reporting audit trail event.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorName": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "actionType": { "type": "string" },
+        "moduleName": { "type": "string" },
+        "targetRef": { "type": "string" },
+        "details": { "type": "string" },
+        "environment": { "type": "string", "enum": ["GOVERNMENT", "CAMPAIGN"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Clients must submit FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "actorUid", "actorName", "actorRole", "actionType", "moduleName",
+        "targetRef", "details", "environment", "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile, role metadata, and environment workspace state."
+    },
+    "/users/{userId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ExecutiveReport" },
+      "description": "Directorate and LGA executive reports with approval workflow."
+    },
+    "/users/{userId}/personnel/{personId}": {
+      "schema": { "$ref": "#/entities/PersonnelRecord" },
+      "description": "Statewide organisational hierarchy personnel records."
+    },
+    "/users/{userId}/incidents/{incidentId}": {
+      "schema": { "$ref": "#/entities/SituationIncident" },
+      "description": "Neutral election operations situation room incident reports."
+    },
+    "/users/{userId}/finance_records/{financeId}": {
+      "schema": { "$ref": "#/entities/FinanceRecord" },
+      "description": "Budget allocations, expenditures, and audit-controlled payment vouchers."
+    },
+    "/users/{userId}/logistics_assets/{assetId}": {
+      "schema": { "$ref": "#/entities/LogisticsAsset" },
+      "description": "Operational vehicles, equipment, facilities, and materials inventory."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/OfficialDocument" },
+      "description": "Internal notices, memos, circulars, and meeting minutes."
+    },
+    "/users/{userId}/polling_units/{puId}": {
+      "schema": { "$ref": "#/entities/PollingUnitRecord" },
+      "description": "Officially imported aggregate INEC polling-unit registry records."
+    },
+    "/users/{userId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Immutable append-only audit trail."
+    }
+  }
+}

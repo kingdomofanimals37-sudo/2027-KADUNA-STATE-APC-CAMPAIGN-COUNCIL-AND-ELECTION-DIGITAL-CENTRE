@@ -1,0 +1,6 @@
+{
+  "name": "Kaduna Command",
+  "description": "Kaduna State Digital Command & Performance Centre — Integrated Governance Reporting, Directorate Administration, and Election Operations Intelligence Platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

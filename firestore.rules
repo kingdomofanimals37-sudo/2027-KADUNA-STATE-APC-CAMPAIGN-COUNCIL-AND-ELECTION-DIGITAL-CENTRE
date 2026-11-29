@@ -1,0 +1,559 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- HARDENED GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        ('email' in request.auth.token &&
+         'email_verified' in request.auth.token &&
+         request.auth.token.email == 'kingdomofanimals37@gmail.com' &&
+         request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalStr(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isValidEnvironment(val) {
+      return val in ['GOVERNMENT', 'CAMPAIGN'];
+    }
+
+    function isValidClassification(val) {
+      return val in ['DEMO', 'OFFICIAL_VERIFIED'];
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        isValidStr(data.displayName, 1, 120) &&
+        isValidStr(data.email, 3, 200) &&
+        data.assignedRole in [
+          'SUPER_ADMINISTRATOR', 'EXECUTIVE_OFFICE', 'DIRECTORATE_DIRECTOR',
+          'DEPUTY_DIRECTOR', 'DIRECTORATE_SECRETARY', 'LGA_ADMINISTRATOR',
+          'WARD_REPORTING_OFFICER', 'FINANCE_OFFICER', 'AUDITOR', 'EXECUTIVE_VIEWER'
+        ] &&
+        isValidStr(data.directorate, 1, 140) &&
+        isValidStr(data.lgaScope, 1, 100) &&
+        isValidEnvironment(data.activeEnvironment) &&
+        data.mfaEnabled is bool;
+    }
+
+    function isValidExecutiveReport(data) {
+      return isValidStr(data.reportCode, 2, 48) &&
+        isValidStr(data.title, 3, 180) &&
+        data.periodType in ['DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'ANNUAL', 'PROJECT', 'BUDGET'] &&
+        isValidStr(data.reportingPeriod, 2, 64) &&
+        isValidStr(data.directorate, 2, 140) &&
+        isValidStr(data.lgaName, 2, 80) &&
+        isValidStr(data.wardName, 0, 80) &&
+        isValidEnvironment(data.environment) &&
+        isValidStr(data.summary, 3, 2000) &&
+        isValidStr(data.achievements, 0, 2000) &&
+        isValidStr(data.challenges, 0, 1500) &&
+        isValidStr(data.recommendations, 0, 1500) &&
+        data.targetScore is int && data.targetScore >= 0 && data.targetScore <= 100 &&
+        data.achievedScore is int && data.achievedScore >= 0 && data.achievedScore <= 100 &&
+        data.budgetAllocatedNgn is number && data.budgetAllocatedNgn >= 0 && data.budgetAllocatedNgn <= 1000000000000 &&
+        data.budgetUtilisedNgn is number && data.budgetUtilisedNgn >= 0 && data.budgetUtilisedNgn <= 1000000000000 &&
+        data.riskLevel in ['LOW', 'MODERATE', 'HIGH', 'CRITICAL'] &&
+        data.status in ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'RETURNED'] &&
+        data.version is int && data.version >= 1 && data.version <= 999 &&
+        isValidStr(data.submittedBy, 2, 120) &&
+        isOptionalStr(data, 'approvedBy', 120) &&
+        isOptionalStr(data, 'attachmentUri', 600) &&
+        isValidClassification(data.dataClassification) &&
+        data.confidentiality in ['INTERNAL', 'RESTRICTED', 'EXECUTIVE_CONFIDENTIAL'];
+    }
+
+    function isValidPersonnelRecord(data) {
+      return isValidStr(data.fullName, 2, 140) &&
+        data.designation in [
+          'DIRECTOR', 'DEPUTY_DIRECTOR', 'SECRETARY', 'ASSISTANT_SECRETARY',
+          'COMMITTEE_CHAIR', 'MEMBER', 'REPORTING_OFFICER', 'LGA_ADMIN'
+        ] &&
+        isValidStr(data.portfolio, 2, 160) &&
+        isValidStr(data.organisationalUnit, 2, 160) &&
+        data.electionCategory in ['GOVERNANCE', 'PRESIDENTIAL', 'GOVERNORSHIP', 'SENATORIAL', 'FEDERAL_REP', 'STATE_ASSEMBLY'] &&
+        isValidStr(data.directorate, 2, 140) &&
+        isValidStr(data.committee, 0, 140) &&
+        isValidStr(data.lgaName, 2, 80) &&
+        isValidStr(data.wardName, 0, 80) &&
+        isValidEnvironment(data.environment) &&
+        isValidStr(data.sourceRecord, 2, 180) &&
+        data.verificationStatus in ['DEMO_SYNTHETIC', 'VERIFIED_OFFICIAL', 'PENDING_RECONCILIATION'];
+    }
+
+    function isValidSituationIncident(data) {
+      return isValidStr(data.referenceCode, 3, 48) &&
+        isValidStr(data.lgaName, 2, 80) &&
+        isValidStr(data.wardName, 0, 80) &&
+        isValidStr(data.pollingUnitCode, 0, 48) &&
+        data.category in ['READINESS', 'ACCESSIBILITY', 'MATERIAL_DELIVERY', 'DISRUPTION', 'PUBLIC_SAFETY', 'INFRASTRUCTURE', 'VERIFICATION'] &&
+        data.severity in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] &&
+        isValidStr(data.description, 5, 2000) &&
+        isValidStr(data.reportingOfficer, 2, 120) &&
+        isOptionalStr(data, 'evidenceUri', 600) &&
+        data.verificationStatus in ['UNVERIFIED', 'VERIFIED', 'DISMISSED'] &&
+        data.resolutionStatus in ['OPEN', 'ESCALATED', 'IN_PROGRESS', 'RESOLVED'] &&
+        isValidStr(data.resolutionAction, 0, 1000) &&
+        isValidEnvironment(data.environment) &&
+        isValidClassification(data.dataClassification);
+    }
+
+    function isValidFinanceRecord(data) {
+      return isValidStr(data.referenceCode, 3, 48) &&
+        isValidStr(data.directorate, 2, 140) &&
+        isValidStr(data.fiscalYear, 4, 16) &&
+        data.category in ['ALLOCATION', 'EXPENDITURE', 'PAYMENT_VOUCHER'] &&
+        isValidStr(data.description, 3, 500) &&
+        data.approvedBudgetNgn is number && data.approvedBudgetNgn >= 0 && data.approvedBudgetNgn <= 1000000000000 &&
+        data.amountNgn is number && data.amountNgn >= 0 && data.amountNgn <= 1000000000000 &&
+        data.approvalStatus in ['PENDING', 'APPROVED', 'REJECTED', 'AUDITED'] &&
+        isValidStr(data.approvedBy, 0, 120) &&
+        isValidStr(data.voucherRef, 0, 64) &&
+        isValidEnvironment(data.environment) &&
+        isValidClassification(data.dataClassification);
+    }
+
+    function isValidLogisticsAsset(data) {
+      return isValidStr(data.assetCode, 3, 48) &&
+        isValidStr(data.assetName, 2, 140) &&
+        data.assetType in ['VEHICLE', 'EQUIPMENT', 'FACILITY', 'MATERIAL'] &&
+        isValidStr(data.lgaName, 2, 80) &&
+        isValidStr(data.assignedUnit, 2, 140) &&
+        isValidStr(data.assignedOfficer, 2, 120) &&
+        data.quantity is int && data.quantity >= 0 && data.quantity <= 1000000 &&
+        data.allocationStatus in ['AVAILABLE', 'ALLOCATED', 'IN_TRANSIT', 'DELIVERED', 'MAINTENANCE'] &&
+        isValidStr(data.maintenanceNotes, 0, 600) &&
+        isValidEnvironment(data.environment) &&
+        isValidClassification(data.dataClassification);
+    }
+
+    function isValidOfficialDocument(data) {
+      return isValidStr(data.documentCode, 3, 48) &&
+        isValidStr(data.title, 3, 180) &&
+        data.docType in ['NOTICE', 'MEMO', 'CORRESPONDENCE', 'MEETING_SCHEDULE', 'MEETING_MINUTES', 'CIRCULAR'] &&
+        isValidStr(data.directorate, 2, 140) &&
+        isValidStr(data.authorName, 2, 120) &&
+        isValidStr(data.summary, 3, 2000) &&
+        data.approvalStatus in ['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'ARCHIVED'] &&
+        isValidStr(data.meetingDate, 0, 64) &&
+        isOptionalStr(data, 'attachmentUri', 600) &&
+        data.confidentiality in ['PUBLIC', 'INTERNAL', 'CONFIDENTIAL'] &&
+        isValidEnvironment(data.environment) &&
+        isValidClassification(data.dataClassification);
+    }
+
+    function isValidPollingUnitRecord(data) {
+      return isValidStr(data.puCode, 3, 48) &&
+        isValidStr(data.puName, 2, 180) &&
+        isValidStr(data.lgaName, 2, 80) &&
+        isValidStr(data.wardName, 2, 80) &&
+        isValidStr(data.senatorialDistrict, 2, 80) &&
+        isValidStr(data.federalConstituency, 2, 120) &&
+        isValidStr(data.stateConstituency, 2, 120) &&
+        isValidStr(data.locationDesc, 0, 240) &&
+        data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+        data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+        data.registeredVotersAggregate is int && data.registeredVotersAggregate >= 0 && data.registeredVotersAggregate <= 100000 &&
+        isValidStr(data.sourceDocument, 2, 200) &&
+        isValidStr(data.verificationDate, 2, 40) &&
+        data.verificationStatus in ['OFFICIAL_VERIFIED', 'PENDING_VERIFICATION', 'DEMO_TEMPLATE'];
+    }
+
+    function isValidAuditLogEntry(data, userId) {
+      return data.actorUid == userId &&
+        isValidStr(data.actorName, 1, 120) &&
+        isValidStr(data.actorRole, 2, 64) &&
+        isValidStr(data.actionType, 2, 80) &&
+        isValidStr(data.moduleName, 2, 80) &&
+        isValidStr(data.targetRef, 1, 120) &&
+        isValidStr(data.details, 2, 600) &&
+        isValidEnvironment(data.environment);
+    }
+
+    // --- COLLECTION RULES ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'email', 'assignedRole', 'directorate',
+          'lgaScope', 'activeEnvironment', 'mfaEnabled', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'email', 'assignedRole', 'directorate',
+          'lgaScope', 'activeEnvironment', 'mfaEnabled', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        (
+          isAdmin() ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'assignedRole', 'directorate', 'lgaScope',
+            'activeEnvironment', 'mfaEnabled', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 1. Executive Reports Subcollection
+      match /reports/{reportId} {
+        allow get: if isOwner(userId) && isValidId(reportId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(reportId) &&
+          isValidExecutiveReport(incoming()) &&
+          incoming().keys().hasAll([
+            'reportCode', 'title', 'periodType', 'reportingPeriod', 'directorate',
+            'lgaName', 'wardName', 'environment', 'summary', 'achievements',
+            'challenges', 'recommendations', 'targetScore', 'achievedScore',
+            'budgetAllocatedNgn', 'budgetUtilisedNgn', 'riskLevel', 'status',
+            'version', 'submittedBy', 'dataClassification', 'confidentiality',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'reportCode', 'title', 'periodType', 'reportingPeriod', 'directorate',
+            'lgaName', 'wardName', 'environment', 'summary', 'achievements',
+            'challenges', 'recommendations', 'targetScore', 'achievedScore',
+            'budgetAllocatedNgn', 'budgetUtilisedNgn', 'riskLevel', 'status',
+            'version', 'submittedBy', 'approvedBy', 'attachmentUri',
+            'dataClassification', 'confidentiality', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+          isValidId(reportId) &&
+          isValidExecutiveReport(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().reportCode == existing().reportCode &&
+          isValidTimestamp(incoming().updatedAt) &&
+          (
+            isAdmin() ||
+            (
+              existing().status != 'APPROVED' &&
+              (
+                // Action: Executive approval or review workflow transition
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'approvedBy', 'version', 'updatedAt']) ||
+                // Action: Directorate report revision
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'title', 'summary', 'achievements', 'challenges', 'recommendations',
+                  'targetScore', 'achievedScore', 'budgetUtilisedNgn', 'riskLevel',
+                  'status', 'version', 'attachmentUri', 'updatedAt'
+                ])
+              )
+            )
+          );
+
+        allow delete: if isOwner(userId) && isValidId(reportId) && (isAdmin() || existing().status != 'APPROVED');
+      }
+
+      // 2. Personnel Directory Subcollection
+      match /personnel/{personId} {
+        allow get: if isOwner(userId) && isValidId(personId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(personId) &&
+          isValidPersonnelRecord(incoming()) &&
+          incoming().keys().hasAll([
+            'fullName', 'designation', 'portfolio', 'organisationalUnit', 'electionCategory',
+            'directorate', 'committee', 'lgaName', 'wardName', 'environment',
+            'sourceRecord', 'verificationStatus', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'fullName', 'designation', 'portfolio', 'organisationalUnit', 'electionCategory',
+            'directorate', 'committee', 'lgaName', 'wardName', 'environment',
+            'sourceRecord', 'verificationStatus', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+          isValidId(personId) &&
+          isValidPersonnelRecord(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'designation', 'portfolio', 'organisationalUnit',
+              'electionCategory', 'directorate', 'committee', 'lgaName', 'wardName',
+              'sourceRecord', 'verificationStatus', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(personId);
+      }
+
+      // 3. Situation Room Incidents Subcollection
+      match /incidents/{incidentId} {
+        allow get: if isOwner(userId) && isValidId(incidentId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(incidentId) &&
+          isValidSituationIncident(incoming()) &&
+          incoming().keys().hasAll([
+            'referenceCode', 'lgaName', 'wardName', 'pollingUnitCode', 'category',
+            'severity', 'description', 'reportingOfficer', 'verificationStatus',
+            'resolutionStatus', 'resolutionAction', 'environment',
+            'dataClassification', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'referenceCode', 'lgaName', 'wardName', 'pollingUnitCode', 'category',
+            'severity', 'description', 'reportingOfficer', 'evidenceUri',
+            'verificationStatus', 'resolutionStatus', 'resolutionAction',
+            'environment', 'dataClassification', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+          isValidId(incidentId) &&
+          isValidSituationIncident(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().referenceCode == existing().referenceCode &&
+          isValidTimestamp(incoming().updatedAt) &&
+          (
+            isAdmin() ||
+            (
+              existing().resolutionStatus != 'RESOLVED' &&
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['verificationStatus', 'updatedAt']) ||
+                incoming().diff(existing()).affectedKeys().hasOnly(['resolutionStatus', 'resolutionAction', 'severity', 'updatedAt'])
+              )
+            )
+          );
+
+        allow delete: if isOwner(userId) && isValidId(incidentId);
+      }
+
+      // 4. Finance & Budget Records Subcollection
+      match /finance_records/{financeId} {
+        allow get: if isOwner(userId) && isValidId(financeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(financeId) &&
+          isValidFinanceRecord(incoming()) &&
+          incoming().keys().hasAll([
+            'referenceCode', 'directorate', 'fiscalYear', 'category', 'description',
+            'approvedBudgetNgn', 'amountNgn', 'approvalStatus', 'approvedBy',
+            'voucherRef', 'environment', 'dataClassification', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'referenceCode', 'directorate', 'fiscalYear', 'category', 'description',
+            'approvedBudgetNgn', 'amountNgn', 'approvalStatus', 'approvedBy',
+            'voucherRef', 'environment', 'dataClassification', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+          isValidId(financeId) &&
+          isValidFinanceRecord(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().referenceCode == existing().referenceCode &&
+          isValidTimestamp(incoming().updatedAt) &&
+          (
+            isAdmin() ||
+            (
+              existing().approvalStatus != 'AUDITED' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['approvalStatus', 'approvedBy', 'voucherRef', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isOwner(userId) && isValidId(financeId) && (isAdmin() || existing().approvalStatus != 'AUDITED');
+      }
+
+      // 5. Logistics & Resources Subcollection
+      match /logistics_assets/{assetId} {
+        allow get: if isOwner(userId) && isValidId(assetId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(assetId) &&
+          isValidLogisticsAsset(incoming()) &&
+          incoming().keys().hasAll([
+            'assetCode', 'assetName', 'assetType', 'lgaName', 'assignedUnit',
+            'assignedOfficer', 'quantity', 'allocationStatus', 'maintenanceNotes',
+            'environment', 'dataClassification', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'assetCode', 'assetName', 'assetType', 'lgaName', 'assignedUnit',
+            'assignedOfficer', 'quantity', 'allocationStatus', 'maintenanceNotes',
+            'environment', 'dataClassification', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+          isValidId(assetId) &&
+          isValidLogisticsAsset(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().assetCode == existing().assetCode &&
+          isValidTimestamp(incoming().updatedAt) &&
+          (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'lgaName', 'assignedUnit', 'assignedOfficer', 'quantity',
+              'allocationStatus', 'maintenanceNotes', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(assetId);
+      }
+
+      // 6. Communications & Official Documents Subcollection
+      match /documents/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(docId) &&
+          isValidOfficialDocument(incoming()) &&
+          incoming().keys().hasAll([
+            'documentCode', 'title', 'docType', 'directorate', 'authorName',
+            'summary', 'approvalStatus', 'meetingDate', 'confidentiality',
+            'environment', 'dataClassification', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'documentCode', 'title', 'docType', 'directorate', 'authorName',
+            'summary', 'approvalStatus', 'meetingDate', 'attachmentUri',
+            'confidentiality', 'environment', 'dataClassification', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+          isValidId(docId) &&
+          isValidOfficialDocument(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().documentCode == existing().documentCode &&
+          isValidTimestamp(incoming().updatedAt) &&
+          (
+            isAdmin() ||
+            (
+              existing().approvalStatus != 'ARCHIVED' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['approvalStatus', 'summary', 'meetingDate', 'attachmentUri', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isOwner(userId) && isValidId(docId);
+      }
+
+      // 7. Verified Aggregate INEC Polling Units Subcollection
+      match /polling_units/{puId} {
+        allow get: if isOwner(userId) && isValidId(puId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(puId) &&
+          isValidPollingUnitRecord(incoming()) &&
+          incoming().keys().hasAll([
+            'puCode', 'puName', 'lgaName', 'wardName', 'senatorialDistrict',
+            'federalConstituency', 'stateConstituency', 'locationDesc',
+            'latitude', 'longitude', 'registeredVotersAggregate', 'sourceDocument',
+            'verificationDate', 'verificationStatus', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'puCode', 'puName', 'lgaName', 'wardName', 'senatorialDistrict',
+            'federalConstituency', 'stateConstituency', 'locationDesc',
+            'latitude', 'longitude', 'registeredVotersAggregate', 'sourceDocument',
+            'verificationDate', 'verificationStatus', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt);
+
+        allow update: if isOwner(userId) &&
+          isValidId(puId) &&
+          isValidPollingUnitRecord(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().puCode == existing().puCode &&
+          isValidTimestamp(incoming().updatedAt) &&
+          (
+            isAdmin() ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'locationDesc', 'latitude', 'longitude', 'registeredVotersAggregate',
+              'sourceDocument', 'verificationDate', 'verificationStatus', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(puId);
+      }
+
+      // 8. Immutable Append-Only Audit Logs Subcollection
+      match /audit_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(logId) &&
+          isValidAuditLogEntry(incoming(), userId) &&
+          incoming().keys().hasAll([
+            'actorUid', 'actorName', 'actorRole', 'actionType',
+            'moduleName', 'targetRef', 'details', 'environment', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'actorUid', 'actorName', 'actorRole', 'actionType',
+            'moduleName', 'targetRef', 'details', 'environment', 'createdAt'
+          ]) &&
+          isValidTimestamp(incoming().createdAt);
+
+        // Strictly immutable audit trail
+        allow update, delete: if false;
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">Kaduna Command</string>
+    <string name="platform_full_title">Kaduna State Digital Command &amp; Performance Centre</string>
+    <string name="platform_acronym">KSDCPC</string>
+    <string name="env_government_label">Kaduna State Government Administrative Environment</string>
+    <string name="env_campaign_label">APC Campaign Council Administrative Environment</string>
+    <string name="env_separation_notice">Strict Institutional Separation: Government administrative functions and party campaign administration operate in isolated workspaces.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_subtitle">Secure zero-trust executive command, directorate performance reporting, and lawful aggregate election intelligence.</string>
+    <string name="nav_dashboard">Command</string>
+    <string name="nav_reports">Reports</string>
+    <string name="nav_directory">Directory</string>
+    <string name="nav_situation">Situation</string>
+    <string name="nav_operations">Operations</string>
+    <string name="offline_mode_banner">Offline Cache Active — Local search &amp; authorised submissions will sync automatically on reconnect</string>
+    <string name="online_synced_status">Online • Cloud Synced</string>
+    <string name="pending_sync_status">Pending Cloud Sync</string>
+    <string name="inec_privacy_notice">Lawful Aggregate Data Only: No individual voter names, VINs, phone numbers, residential addresses, or voting histories are stored.</string>
+    <string name="demo_data_badge">DEMO DATA</string>
+    <string name="official_verified_badge">OFFICIAL VERIFIED</string>
+</resources>
